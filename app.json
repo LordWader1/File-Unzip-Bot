@@ -1,0 +1,209 @@
+{
+  "name": "ZIP Extractor Bot",
+  "description": "A Telegram bot that downloads ZIP and split archives (up to 2GB), extracts them inside a sandbox, and uploads detected media files automatically.",
+  "repository": "https://github.com/LordWader1/UNZIP-V1",
+  "keywords": [
+    "telegram",
+    "pyrogram",
+    "bot",
+    "zip",
+    "mongodb",
+    "heroku"
+  ],
+  "stack": "container",
+  "formation": {
+    "worker": {
+      "quantity": 1,
+      "size": "basic"
+    }
+  },
+  "env": {
+    "API_ID": {
+      "description": "Telegram API ID from https://my.telegram.org",
+      "required": true
+    },
+    "API_HASH": {
+      "description": "Telegram API Hash from https://my.telegram.org",
+      "required": true
+    },
+    "BOT_TOKEN": {
+      "description": "Telegram Bot Token from @BotFather",
+      "required": true
+    },
+    "MONGO_URI": {
+      "description": "MongoDB Atlas connection string (SRV URI)",
+      "required": true
+    },
+    "DATABASE_NAME": {
+      "description": "MongoDB database name",
+      "value": "zipextractor",
+      "required": false
+    },
+    "ADMIN_IDS": {
+      "description": "Comma-separated Telegram user IDs of bot admins (e.g. 123456789,987654321)",
+      "required": true
+    },
+    "OWNER_USERNAME": {
+      "description": "Owner Telegram username",
+      "value": "@Im_MrDoom",
+      "required": false
+    },
+    "CHANNEL_USERNAME": {
+      "description": "Official updates channel Telegram username",
+      "value": "@Doom_bots",
+      "required": false
+    },
+    "MAX_FILE_SIZE_MB": {
+      "description": "Default maximum archive size in MB (0 = unlimited up to Telegram max)",
+      "value": "2000",
+      "required": false
+    },
+    "FREE_DAILY_LIMIT": {
+      "description": "Free daily ZIP limit (-1 = unlimited, 0 = disabled)",
+      "value": "-1",
+      "required": false
+    },
+    "FREE_COOLDOWN_SECONDS": {
+      "description": "Default cooldown in seconds between ZIPs for free users",
+      "value": "0",
+      "required": false
+    },
+    "PREMIUM_DAILY_LIMIT": {
+      "description": "Premium daily ZIP limit (0 = unlimited)",
+      "value": "0",
+      "required": false
+    },
+    "PREMIUM_DEFAULT_DAYS": {
+      "description": "Default duration in days for /addpremium",
+      "value": "30",
+      "required": false
+    },
+    "TIMEZONE": {
+      "description": "Timezone for midnight quota resets",
+      "value": "Asia/Kolkata",
+      "required": false
+    },
+    "FORCE_SUB_ENABLED": {
+      "description": "Initial Force Subscribe toggle (true or false)",
+      "value": "false",
+      "required": false
+    },
+    "FORCE_SUB_CHANNEL": {
+      "description": "Force Subscribe channel @username or -100... ID",
+      "value": "@Doom_bots",
+      "required": false
+    },
+    "FORCE_SUB_INVITE_LINK": {
+      "description": "Optional custom invite link for private Force Subscribe channels",
+      "value": "https://t.me/Doom_bots",
+      "required": false
+    },
+    "AUTO_DELETE_ENABLED": {
+      "description": "Auto-delete bot-uploaded result files (true or false)",
+      "value": "true",
+      "required": false
+    },
+    "AUTO_DELETE_TIME": {
+      "description": "Auto-delete delay in seconds for extracted result files (43200 = 12 hours)",
+      "value": "43200",
+      "required": false
+    },
+    "USER_AUTO_DELETE_ENABLED": {
+      "description": "Auto-delete user-sent input ZIP files (true or false)",
+      "value": "true",
+      "required": false
+    },
+    "USER_AUTO_DELETE_TIME": {
+      "description": "Auto-delete delay in seconds for user-sent input ZIP files (300 = 5 minutes)",
+      "value": "300",
+      "required": false
+    },
+    "SHORTENER_ENABLED": {
+      "description": "Enable URL shortener verification for free users (true or false)",
+      "value": "false",
+      "required": false
+    },
+    "SHORTENER_URL": {
+      "description": "URL shortener domain or API URL (e.g. shrinkme.io)",
+      "required": false
+    },
+    "SHORTENER_API": {
+      "description": "API key from your URL shortener account",
+      "required": false
+    },
+    "VERIFY_DURATION_SECONDS": {
+      "description": "Verification token validity in seconds (43200 = 12 hours)",
+      "value": "43200",
+      "required": false
+    },
+    "VERIFY_TUTORIAL_URL": {
+      "description": "Optional tutorial URL shown to users on verification prompts",
+      "required": false
+    },
+    "ANTI_BYPASS_ENABLED": {
+      "description": "Enable minimum-time anti-bypass protection (true or false)",
+      "value": "true",
+      "required": false
+    },
+    "MIN_VERIFY_SECONDS": {
+      "description": "Minimum seconds required to complete shortener verification",
+      "value": "25",
+      "required": false
+    },
+    "MAX_BYPASS_STRIKES": {
+      "description": "Bypass attempts before automatic permanent ban",
+      "value": "5",
+      "required": false
+    },
+    "SPLIT_ENABLED": {
+      "description": "Enable split archive extraction globally (true or false)",
+      "value": "true",
+      "required": false
+    },
+    "SPLIT_FREE_DAILY_LIMIT": {
+      "description": "Daily split archive limit for free users (-1 = unlimited, 0 = disabled)",
+      "value": "-1",
+      "required": false
+    },
+    "SPLIT_PREMIUM_DAILY_LIMIT": {
+      "description": "Daily split archive limit for premium users (0 = unlimited)",
+      "value": "0",
+      "required": false
+    },
+    "SPLIT_FREE_MAX_TOTAL_MB": {
+      "description": "Combined split archive total size limit in MB for free users (0 = unlimited)",
+      "value": "10240",
+      "required": false
+    },
+    "SPLIT_PREMIUM_MAX_TOTAL_MB": {
+      "description": "Combined split archive total size limit in MB for premium users (0 = unlimited)",
+      "value": "0",
+      "required": false
+    },
+    "SPLIT_MAX_PARTS": {
+      "description": "Maximum parts allowed per split archive queue (0 = unlimited)",
+      "value": "50",
+      "required": false
+    },
+    "SPLIT_QUEUE_TIMEOUT_SECONDS": {
+      "description": "Inactivity timeout in seconds before a split queue expires (0 = never expire)",
+      "value": "3600",
+      "required": false
+    },
+    "MAX_CONCURRENT_TASKS": {
+      "description": "Maximum simultaneous extraction/upload tasks across all users (0 = unlimited)",
+      "value": "0",
+      "required": false
+    },
+    "AUTO_SPLIT_ENABLED": {
+      "description": "Auto-split extracted files larger than AUTO_SPLIT_CHUNK_MB into numbered parts (true or false)",
+      "value": "true",
+      "required": false
+    },
+    "AUTO_SPLIT_CHUNK_MB": {
+      "description": "Chunk size in MB for auto-splitting large extracted files (10-2000; 1900 stays safely under Telegram's 2GB limit)",
+      "value": "1900",
+      "required": false
+    }
+  }
+}

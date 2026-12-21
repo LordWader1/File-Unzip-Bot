@@ -1,0 +1,27 @@
+# Environment & secrets
+.env
+.env.*
+
+# Git & metadata
+.git
+.gitignore
+.gitattributes
+
+# Python cache & virtualenvs
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+
+# Runtime artifacts & sessions
+*.session
+*.session-journal
+downloads/
+temp/
+
+# Nested repo & docs
+UNZIP V1/
+README.md
+LICENSE
