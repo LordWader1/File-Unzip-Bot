@@ -28,6 +28,10 @@ Z_SPLIT_FINAL_KEY = float("inf")
 _MAX_CALLBACK_ALERT_LEN = 200
 
 
+def _owner_label() -> str:
+    return config.OWNER_USERNAME or "the bot owner"
+
+
 async def _try_acquire_task_slot(target: Message) -> bool:
     """Dynamically enforce admin-configurable global concurrent task limit."""
     global _ACTIVE_TASKS
@@ -119,18 +123,18 @@ async def _check_file_size(target: Message, user_id: int, file_size: int, is_spl
         else:
             await target.reply(
                 f"🚫 File too large! Your {label} is **{size_label}**.\n"
-                f"Contact {config.OWNER_USERNAME} to upgrade to Premium for higher limits.",
+                f"Contact {_owner_label()} to upgrade to Premium for higher limits.",
                 reply_markup=premium_contact_keyboard(),
             )
         return False
     return True
 
 
-async def _consume_access_quota(target: Message, user_id: int, is_split: bool = False) -> bool:
+async def _consume_access_quota(target: Message, user_id: int, is_split: bool = False) -> tuple[bool, dict | None]:
     """Check quota/cooldown and notify user if blocked."""
     allowed, reason, info = await database.check_user_access(user_id, is_split=is_split)
     if allowed:
-        return True
+        return True, info
 
     if reason == "premium_limit":
         await target.reply(f"🚫 You have reached your premium daily limit of {info['limit']} ZIPs.")
@@ -141,19 +145,19 @@ async def _consume_access_quota(target: Message, user_id: int, is_split: bool = 
     elif reason == "split_free_disabled":
         await target.reply(
             "🚫 Split archive processing is currently disabled for free users.\n"
-            f"Contact {config.OWNER_USERNAME} to upgrade to Premium.",
+            f"Contact {_owner_label()} to upgrade to Premium.",
             reply_markup=premium_contact_keyboard(),
         )
     elif reason == "split_free_limit":
         await target.reply(
             f"🚫 You have reached your Free Tier daily split archive limit of **{info['limit']}**.\n"
-            f"Contact {config.OWNER_USERNAME} to upgrade to Premium for higher limits.",
+            f"Contact {_owner_label()} to upgrade to Premium for higher limits.",
             reply_markup=premium_contact_keyboard(),
         )
     elif reason == "free_disabled":
         await target.reply(
             f"🚫 Free tier extractions are currently disabled by the admin.\n"
-            f"Contact {config.OWNER_USERNAME} to upgrade to Premium.",
+            f"Contact {_owner_label()} to upgrade to Premium.",
             reply_markup=premium_contact_keyboard(),
         )
     elif reason == "cooldown":
@@ -163,10 +167,25 @@ async def _consume_access_quota(target: Message, user_id: int, is_split: bool = 
     else:
         await target.reply(
             f"🚫 You have reached your Free Tier daily limit of **{info['limit']}** ZIP(s).\n"
-            f"Contact {config.OWNER_USERNAME} to upgrade to Premium for unlimited access.",
+            f"Contact {_owner_label()} to upgrade to Premium for unlimited access.",
             reply_markup=premium_contact_keyboard(),
         )
-    return False
+    return False, None
+
+
+async def _refund_quota_safely(user_id: int, receipt: dict | None):
+    if not receipt:
+        return
+    try:
+        await database.refund_user_access(
+            user_id=user_id,
+            is_split=bool(receipt.get("is_split", False)),
+            prev_last_zip_at=receipt.get("prev_last_zip_at"),
+            consumed_last_zip_at=receipt.get("consumed_last_zip_at"),
+            consumed_day=receipt.get("consumed_day"),
+        )
+    except Exception:
+        pass
 
 
 async def _finalize_upload(
@@ -326,7 +345,7 @@ async def handle_zip(client: Client, message: Message):
         return await message.reply(
             "🚫 **Access Blocked**\n\n"
             "You are banned from using this bot.\n"
-            f"Contact {config.OWNER_USERNAME} if you believe this is a mistake."
+            f"Contact {_owner_label()} if you believe this is a mistake."
         )
 
     # 1. Force Subscribe Check
@@ -373,13 +392,13 @@ async def handle_zip(client: Client, message: Message):
             if not is_premium and int(settings.get("free_daily_limit", config.FREE_DAILY_LIMIT)) == 0:
                 return await message.reply(
                     f"🚫 Free tier extractions are currently disabled by the admin.\n"
-                    f"Contact {config.OWNER_USERNAME} to upgrade to Premium.",
+                    f"Contact {_owner_label()} to upgrade to Premium.",
                     reply_markup=premium_contact_keyboard(),
                 )
             if not is_premium and int(settings.get("split_free_daily_limit", config.SPLIT_FREE_DAILY_LIMIT)) == 0:
                 return await message.reply(
                     "🚫 Split archive processing is currently disabled for free users.\n"
-                    f"Contact {config.OWNER_USERNAME} to upgrade to Premium.",
+                    f"Contact {_owner_label()} to upgrade to Premium.",
                     reply_markup=premium_contact_keyboard(),
                 )
 
@@ -455,7 +474,8 @@ async def handle_zip(client: Client, message: Message):
     if not await _try_acquire_task_slot(message):
         return
     try:
-        if not await _consume_access_quota(message, user_id, is_split=False):
+        quota_ok, quota_receipt = await _consume_access_quota(message, user_id, is_split=False)
+        if not quota_ok:
             return
 
         status_msg = await message.reply("⏳ Downloading your ZIP file...")
@@ -509,6 +529,8 @@ async def handle_zip(client: Client, message: Message):
             )
 
         except Exception as e:
+            if not sent_message_ids:
+                await _refund_quota_safely(user_id, quota_receipt)
             try:
                 await status_msg.edit(
                     f"❌ An error occurred during processing:\n{str(e)[:3500]}",
@@ -598,7 +620,8 @@ async def split_extract_callback(client: Client, callback: CallbackQuery):
                 return await callback.answer("⏳ Server is busy. Please try again shortly.", show_alert=True)
             slot_acquired = True
 
-            if not await _consume_access_quota(callback.message, user_id, is_split=True):
+            quota_ok, quota_receipt = await _consume_access_quota(callback.message, user_id, is_split=True)
+            if not quota_ok:
                 return await callback.answer("🚫 Limit or cooldown reached.", show_alert=True)
 
             SPLIT_SESSIONS.pop(user_id, None)
@@ -687,6 +710,8 @@ async def split_extract_callback(client: Client, callback: CallbackQuery):
             )
 
         except Exception as e:
+            if not sent_message_ids:
+                await _refund_quota_safely(user_id, quota_receipt)
             try:
                 await status_msg.edit(
                     f"❌ An error occurred during split extraction:\n{str(e)[:3500]}",

@@ -21,7 +21,6 @@ env/
 downloads/
 temp/
 
-# Nested repo & docs
-UNZIP V1/
+# Docs
 README.md
 LICENSE

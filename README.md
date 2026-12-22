@@ -12,16 +12,16 @@
 [![Heroku](https://img.shields.io/badge/Deploy-Heroku-430098?style=for-the-badge&logo=heroku&logoColor=white)](https://www.heroku.com/)
 
 <!-- Dynamic GitHub Repo Stats Badges -->
-[![GitHub Stars](https://img.shields.io/github/stars/LordWader1/UNZIP-V1?style=for-the-badge&logo=github&color=F59E0B)](https://github.com/LordWader1/UNZIP-V1/stargazers)
-[![GitHub Forks](https://img.shields.io/github/forks/LordWader1/UNZIP-V1?style=for-the-badge&logo=github&color=3B82F6)](https://github.com/LordWader1/UNZIP-V1/network/members)
-[![GitHub Issues](https://img.shields.io/github/issues/LordWader1/UNZIP-V1?style=for-the-badge&logo=github&color=EF4444)](https://github.com/LordWader1/UNZIP-V1/issues)
-[![GitHub License](https://img.shields.io/github/license/LordWader1/UNZIP-V1?style=for-the-badge&color=10B981)](https://github.com/LordWader1/UNZIP-V1/blob/main/LICENSE)
+[![GitHub Stars](https://img.shields.io/github/stars/LordWader1/File-Unzip-Bot?style=for-the-badge&logo=github&color=F59E0B)](https://github.com/LordWader1/File-Unzip-Bot/stargazers)
+[![GitHub Forks](https://img.shields.io/github/forks/LordWader1/File-Unzip-Bot?style=for-the-badge&logo=github&color=3B82F6)](https://github.com/LordWader1/File-Unzip-Bot/network/members)
+[![GitHub Issues](https://img.shields.io/github/issues/LordWader1/File-Unzip-Bot?style=for-the-badge&logo=github&color=EF4444)](https://github.com/LordWader1/File-Unzip-Bot/issues)
+[![GitHub License](https://img.shields.io/github/license/LordWader1/File-Unzip-Bot?style=for-the-badge&color=10B981)](https://github.com/LordWader1/File-Unzip-Bot/blob/main/LICENSE)
 
 <p>
-  <strong>A high-efficiency Telegram bot that downloads ZIP and split archives, recursively extracts them inside a secure sandbox, detects media files, and uploads them automatically.</strong>
+  <strong>A high-efficiency Telegram bot that downloads ZIP and split archives, extracts them inside a secure sandbox, detects media files, and uploads them automatically.</strong>
 </p>
 
-<a href="https://heroku.com/deploy?template=https://github.com/LordWader1/UNZIP-V1">
+<a href="https://heroku.com/deploy?template=https://github.com/LordWader1/File-Unzip-Bot">
   <img src="https://www.herokucdn.com/deploy/button.svg" alt="Deploy to Heroku" height="40" />
 </a>
 
@@ -46,7 +46,7 @@
 flowchart LR
     A["📦 User Sends Archive<br/>.zip · .zip.001 · .z01 + .zip"] --> B["🛡️ Access Checks<br/>/terms · Force-Sub · Shortener & Anti-Bypass"]
     B --> C["⬇️ MTProto Download<br/>Up to 2GB · Live Progress Bar"]
-    C --> D["🔒 Sandboxed Extraction<br/>Recursive Unzip · Path Traversal Guard"]
+    C --> D["🔒 Sandboxed Extraction<br/>ZIP &amp; Split Unzip · Path Traversal Guard"]
     D --> E["🎞️ Media Detection & Upload<br/>Video · Audio · Images · Docs"]
     E --> F["🧹 Persistent Auto-Delete<br/>Input ZIP (5m) · Results (12h) · Temp Cleanup"]
 ```
@@ -141,7 +141,7 @@ Manage limits, monetization, retention, and moderation live from Telegram withou
 Click below to deploy directly via `app.json`, then switch off `web` and enable `worker` in the **Resources** tab:
 
 <p align="left">
-  <a href="https://heroku.com/deploy?template=https://github.com/LordWader1/UNZIP-V1">
+  <a href="https://heroku.com/deploy?template=https://github.com/LordWader1/File-Unzip-Bot">
     <img src="https://www.herokucdn.com/deploy/button.svg" alt="Deploy to Heroku" />
   </a>
 </p>

@@ -302,11 +302,11 @@ async def _render_antibypass_text(settings: dict) -> str:
 
 
 async def _run_broadcast(client: Client, status_msg: Message, source_message: Message | None = None, text_msg: str | None = None):
-    user_ids = [doc["_id"] async for doc in database.users_col.find({}, {"_id": 1})]
     success = 0
     failed = 0
 
-    for uid in user_ids:
+    async for doc in database.users_col.find({}, {"_id": 1}):
+        uid = doc["_id"]
         try:
             if source_message is not None:
                 await source_message.copy(uid)
@@ -325,6 +325,7 @@ async def _run_broadcast(client: Client, status_msg: Message, source_message: Me
                 failed += 1
         except Exception:
             failed += 1
+        await asyncio.sleep(0.05)
 
     try:
         await status_msg.edit_text(
@@ -507,8 +508,6 @@ async def admin_cancel_cb(client: Client, callback: CallbackQuery):
         await _safe_edit(callback.message, text, reply_markup=admin_free_maxsize_menu(settings))
     elif target == "admin_fsub":
         await _safe_edit(callback.message, await _render_fsub_text(settings), reply_markup=admin_fsub_menu(settings))
-    elif target == "admin_autodelete":
-        await _safe_edit(callback.message, await _render_autodelete_text(settings), reply_markup=admin_autodelete_menu(settings))
     elif target == "admin_user_ad_menu":
         delay = format_duration(settings.get("user_auto_delete_time", 300))
         await _safe_edit(
@@ -523,8 +522,6 @@ async def admin_cancel_cb(client: Client, callback: CallbackQuery):
             f"📤 **Extracted Result Files Auto-Delete Time**\n\n**Current Delay:** {delay}",
             reply_markup=admin_result_ad_menu(settings),
         )
-    elif target == "admin_time_limits":
-        await _safe_edit(callback.message, await _render_time_limits_text(settings), reply_markup=admin_time_limits_menu())
     elif target == "admin_cooldown_menu":
         await _safe_edit(callback.message, await _render_cooldown_text(settings), reply_markup=admin_cooldown_menu(settings))
     elif target == "admin_shortener":
@@ -561,8 +558,6 @@ async def admin_cancel_cb(client: Client, callback: CallbackQuery):
             f"📦 **Premium Single File Max Size**\n\n**Current Limit:** {size_lbl}",
             reply_markup=admin_prem_maxsize_menu(settings),
         )
-    elif target == "admin_split":
-        await _safe_edit(callback.message, await _render_split_text(settings), reply_markup=admin_split_menu(settings))
     elif target == "admin_split_free_daily_menu":
         lbl = format_free_limit(settings.get("split_free_daily_limit", config.SPLIT_FREE_DAILY_LIMIT))
         await _safe_edit(

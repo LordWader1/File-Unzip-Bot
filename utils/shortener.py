@@ -160,9 +160,10 @@ async def send_verification_prompt(
     ok, result = await create_verification_link(client, target_user_id, settings, force_new=force_new)
     if not ok or not _is_valid_http_url(result):
         logger.error("Failed to create verification link for user %s: %s", target_user_id, result)
+        owner_label = config.OWNER_USERNAME or "the bot owner"
         return await message.reply(
             "⚠️ Could not generate a verification link right now. Please try again shortly or contact "
-            f"{config.OWNER_USERNAME}."
+            f"{owner_label}."
         )
 
     tutorial_url = settings.get("verify_tutorial_url")
@@ -175,7 +176,7 @@ async def send_verification_prompt(
         "1️⃣ Tap **🔗 Verify Now** below\n"
         "2️⃣ Complete the shortener step\n"
         "3️⃣ You'll be redirected back to the bot with full access\n\n"
-        f"💎 Or contact {config.OWNER_USERNAME} for Premium to skip verification ads."
+        f"💎 Or contact {config.OWNER_USERNAME or 'the bot owner'} for Premium to skip verification ads."
     )
     try:
         await message.reply(
@@ -198,7 +199,7 @@ async def send_bypass_warning_with_new_link(client: Client, message: Message, se
         return await message.reply(
             "⚠️ **Bypass Detected!**\n\n"
             "Please do not use bypass bots or tools. Try again shortly or contact "
-            f"{config.OWNER_USERNAME}."
+            f"{config.OWNER_USERNAME or 'the bot owner'}."
         )
 
     tutorial_url = settings.get("verify_tutorial_url")

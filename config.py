@@ -167,8 +167,8 @@ def get_config_errors() -> list[str]:
         pytz.timezone(TIMEZONE)
     except Exception:
         errors.append(f"TIMEZONE is invalid: {TIMEZONE!r}.")
-    if MAX_FILE_SIZE_MB < 0:
-        errors.append("MAX_FILE_SIZE_MB must be >= 0 (0 = unlimited up to Telegram max).")
+    if not (0 <= MAX_FILE_SIZE_MB <= 2000):
+        errors.append("MAX_FILE_SIZE_MB must be between 0 and 2000 (0 = unlimited up to Telegram max).")
     if FREE_DAILY_LIMIT < -1:
         errors.append("FREE_DAILY_LIMIT must be >= -1 (-1 = unlimited, 0 = disabled).")
     if FREE_COOLDOWN_SECONDS < 0:

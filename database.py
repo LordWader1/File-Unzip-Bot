@@ -209,16 +209,27 @@ async def check_user_access(user_id: int, is_split: bool = False) -> tuple[bool,
                     ]
                 })
 
-            updated = await users_col.find_one_and_update(
+            before = await users_col.find_one_and_update(
                 {"$and": prem_and},
                 {
                     "$inc": inc_fields,
                     "$set": {"last_zip_at": now_utc},
                 },
-                return_document=ReturnDocument.AFTER,
+                return_document=ReturnDocument.BEFORE,
             )
-            if updated:
-                return True, None, {"user": updated, "settings": settings}
+            if before:
+                updated = dict(before)
+                for k, delta in inc_fields.items():
+                    updated[k] = (updated.get(k) or 0) + delta
+                updated["last_zip_at"] = now_utc
+                return True, None, {
+                    "user": updated,
+                    "settings": settings,
+                    "is_split": is_split,
+                    "prev_last_zip_at": before.get("last_zip_at"),
+                    "consumed_last_zip_at": now_utc,
+                    "consumed_day": before.get("last_reset", today),
+                }
 
             fresh = await get_user(user_id)
             if fresh.get("is_premium") and fresh.get("last_reset") == today:
@@ -261,16 +272,27 @@ async def check_user_access(user_id: int, is_split: bool = False) -> tuple[bool,
                 ]
             })
 
-        updated = await users_col.find_one_and_update(
+        before = await users_col.find_one_and_update(
             {"$and": free_and},
             {
                 "$inc": inc_fields,
                 "$set": {"last_zip_at": now_utc},
             },
-            return_document=ReturnDocument.AFTER,
+            return_document=ReturnDocument.BEFORE,
         )
-        if updated:
-            return True, None, {"user": updated, "settings": settings}
+        if before:
+            updated = dict(before)
+            for k, delta in inc_fields.items():
+                updated[k] = (updated.get(k) or 0) + delta
+            updated["last_zip_at"] = now_utc
+            return True, None, {
+                "user": updated,
+                "settings": settings,
+                "is_split": is_split,
+                "prev_last_zip_at": before.get("last_zip_at"),
+                "consumed_last_zip_at": now_utc,
+                "consumed_day": before.get("last_reset", today),
+            }
 
         fresh = await get_user(user_id)
         if fresh.get("is_premium") or fresh.get("last_reset") != today:
@@ -287,6 +309,42 @@ async def check_user_access(user_id: int, is_split: bool = False) -> tuple[bool,
                 return False, "cooldown", {"remaining": remaining, "cooldown": cooldown}
 
     return False, "free_limit", {"limit": settings.get("free_daily_limit", config.FREE_DAILY_LIMIT), "used": 0}
+
+
+async def refund_user_access(
+    user_id: int,
+    is_split: bool = False,
+    prev_last_zip_at: datetime | None = None,
+    consumed_last_zip_at: datetime | None = None,
+    consumed_day: str | None = None,
+):
+    """Refund quota and cooldown for a job that failed before uploading any results."""
+    await users_col.update_one(
+        {"_id": user_id, "total_zips_processed": {"$gt": 0}},
+        {"$inc": {"total_zips_processed": -1}},
+    )
+    if is_split:
+        await users_col.update_one(
+            {"_id": user_id, "total_splits_processed": {"$gt": 0}},
+            {"$inc": {"total_splits_processed": -1}},
+        )
+
+    if consumed_day is not None:
+        await users_col.update_one(
+            {"_id": user_id, "last_reset": consumed_day, "daily_count": {"$gt": 0}},
+            {"$inc": {"daily_count": -1}},
+        )
+        if is_split:
+            await users_col.update_one(
+                {"_id": user_id, "last_reset": consumed_day, "split_daily_count": {"$gt": 0}},
+                {"$inc": {"split_daily_count": -1}},
+            )
+
+    if consumed_last_zip_at is not None:
+        await users_col.update_one(
+            {"_id": user_id, "last_zip_at": consumed_last_zip_at},
+            {"$set": {"last_zip_at": prev_last_zip_at}},
+        )
 
 
 async def check_and_update_quota(user_id: int) -> bool:

@@ -15,15 +15,31 @@ from utils.shortener import (
 )
 from utils.terms import get_terms_text, send_terms_prompt
 
-WELCOME_TEXT = (
-    "👋 **Welcome to ZIP Extractor Bot!**\n\n"
-    "Send me any `.zip` file or split archive parts (`.zip.001`, `.zip.002`, or `.z01` + `.zip`), "
-    "and I will securely extract and upload all supported media files back to you.\n\n"
-    "**Supported Media:** Videos, Audios, Images, and Documents.\n\n"
-    f"📢 **Updates Channel:** {config.CHANNEL_USERNAME}\n"
-    f"👨‍💻 **Owner:** {config.OWNER_USERNAME}\n\n"
-    "⚠️ __By using this bot, you agree to our /terms — you are solely responsible for all uploaded content.__"
-)
+def _owner_label() -> str:
+    return config.OWNER_USERNAME or "the bot owner"
+
+
+def _build_welcome_text() -> str:
+    lines = [
+        "👋 **Welcome to ZIP Extractor Bot!**\n",
+        "Send me any `.zip` file or split archive parts (`.zip.001`, `.zip.002`, or `.z01` + `.zip`), "
+        "and I will securely extract and upload all supported media files back to you.\n",
+        "**Supported Media:** Videos, Audios, Images, and Documents.\n",
+    ]
+    social_lines = []
+    if config.CHANNEL_USERNAME:
+        social_lines.append(f"📢 **Updates Channel:** {config.CHANNEL_USERNAME}")
+    if config.OWNER_USERNAME:
+        social_lines.append(f"👨‍💻 **Owner:** {config.OWNER_USERNAME}")
+    if social_lines:
+        lines.append("\n".join(social_lines) + "\n")
+    lines.append(
+        "⚠️ __By using this bot, you agree to our /terms — you are solely responsible for all uploaded content.__"
+    )
+    return "\n".join(lines)
+
+
+WELCOME_TEXT = _build_welcome_text()
 
 
 async def _safe_edit(message: Message, text: str, reply_markup=None):
@@ -37,7 +53,7 @@ def _banned_text() -> str:
     return (
         "🚫 **Access Blocked**\n\n"
         "You are banned from using this bot.\n"
-        f"Contact {config.OWNER_USERNAME} if you believe this is a mistake."
+        f"Contact {_owner_label()} if you believe this is a mistake."
     )
 
 
@@ -85,7 +101,7 @@ async def start_command(client: Client, message: Message):
             return await message.reply(
                 "🚫 **Access Blocked**\n\n"
                 "Your account has been permanently blocked for repeated verification bypass attempts.\n"
-                f"Contact {config.OWNER_USERNAME} if you believe this is a mistake."
+                f"Contact {_owner_label()} if you believe this is a mistake."
             )
         already_ok, active_expiry = await database.is_user_verified(user_id)
         if already_ok and active_expiry:
@@ -319,14 +335,21 @@ async def premium_info_callback(client: Client, callback: CallbackQuery):
     prem_mb = settings.get("prem_max_file_size_mb", config.MAX_FILE_SIZE_MB)
     max_size_label = format_size_limit_mb(prem_mb, "2000 MB (Telegram max)")
     split_total_label = format_size_limit_mb(settings.get("split_prem_max_total_mb", config.SPLIT_PREMIUM_MAX_TOTAL_MB))
+    contact_line = (
+        f"👨‍💻 Contact Owner ({config.OWNER_USERNAME}) to upgrade your account."
+        if config.OWNER_USERNAME
+        else "👨‍💻 Contact the bot owner to upgrade your account."
+    )
+    footer_lines = [contact_line]
+    if config.CHANNEL_USERNAME:
+        footer_lines.append(f"📢 Official Channel: {config.CHANNEL_USERNAME}")
     text = (
         "💎 **Premium Membership**\n\n"
         "• 🚫 **Ad-Free Access:** Skip all shortener verification links\n"
         "• ♾ **Higher / Unlimited Limits:** Expanded daily & split quotas\n"
         f"• 📦 **Full Features:** Single `.zip` up to {max_size_label}, split archives up to {split_total_label}\n"
         "• 📅 **Flexible Plans:** 30 days, 60 days, 90+ days\n\n"
-        f"👨‍💻 Contact Owner ({config.OWNER_USERNAME}) to upgrade your account.\n"
-        f"📢 Official Channel: {config.CHANNEL_USERNAME}"
+        + "\n".join(footer_lines)
     )
     await _safe_edit(callback.message, text, reply_markup=main_menu())
     await callback.answer()

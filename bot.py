@@ -40,7 +40,7 @@ os.makedirs("downloads", exist_ok=True)
 os.makedirs("temp", exist_ok=True)
 
 
-async def main():
+async def main() -> int:
     app = Client(
         "ZIPExtractorBot",
         api_id=config.API_ID,
@@ -48,19 +48,32 @@ async def main():
         bot_token=config.BOT_TOKEN,
         plugins=dict(root="handlers"),
     )
-    logging.info("Bot is starting...")
-    await app.start()
-    await recover_pending_deletes(app)
-    logging.info("Bot is running.")
+    started = False
     try:
+        try:
+            await asyncio.wait_for(database.client.admin.command("ping"), timeout=15)
+        except Exception as e:
+            logging.error(
+                "Could not connect to MongoDB (%s). Verify MONGO_URI and Atlas network access.",
+                e,
+            )
+            return 1
+
+        logging.info("Bot is starting...")
+        await app.start()
+        started = True
+        await recover_pending_deletes(app)
+        logging.info("Bot is running.")
         await idle()
+        return 0
     finally:
         await cancel_active_tasks()
-        await app.stop()
+        if started:
+            await app.stop()
         database.client.close()
         zip_executor.shutdown(wait=False)
 
 
 if __name__ == "__main__":
     loop = asyncio.get_event_loop()
-    loop.run_until_complete(main())
+    sys.exit(loop.run_until_complete(main()))

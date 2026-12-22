@@ -39,25 +39,81 @@ _PHOTO_FALLBACK_MARKERS = (
 _MAX_PHOTO_BYTES = 10 * 1024 * 1024
 
 
-async def _send_media(app: Client, chat_id: int, f_type: str, file_path: str, caption: str) -> Message:
+async def _send_media(
+    app: Client,
+    chat_id: int,
+    f_type: str,
+    file_path: str,
+    caption: str,
+    status_msg: Message | None = None,
+) -> Message:
     ext = os.path.splitext(file_path)[1].lower()
     safe_caption = caption[:1024]
+    progress_kwargs = {}
+    if status_msg is not None:
+        progress_kwargs = {
+            "progress": progress_for_pyrogram,
+            "progress_args": (f"⬆️ Uploading {f_type}...", status_msg, time.time()),
+        }
     if f_type == "video":
-        return await app.send_video(chat_id, video=file_path, caption=safe_caption, parse_mode=ParseMode.DISABLED)
+        return await app.send_video(
+            chat_id,
+            video=file_path,
+            caption=safe_caption,
+            supports_streaming=True,
+            parse_mode=ParseMode.DISABLED,
+            **progress_kwargs,
+        )
     if f_type == "audio":
-        return await app.send_audio(chat_id, audio=file_path, caption=safe_caption, parse_mode=ParseMode.DISABLED)
+        return await app.send_audio(
+            chat_id,
+            audio=file_path,
+            caption=safe_caption,
+            parse_mode=ParseMode.DISABLED,
+            **progress_kwargs,
+        )
     if f_type == "image":
         if ext == ".gif":
-            return await app.send_animation(chat_id, animation=file_path, caption=safe_caption, parse_mode=ParseMode.DISABLED)
+            return await app.send_animation(
+                chat_id,
+                animation=file_path,
+                caption=safe_caption,
+                parse_mode=ParseMode.DISABLED,
+                **progress_kwargs,
+            )
         if ext == ".webp" or os.path.getsize(file_path) > _MAX_PHOTO_BYTES:
-            return await app.send_document(chat_id, document=file_path, caption=safe_caption, parse_mode=ParseMode.DISABLED)
+            return await app.send_document(
+                chat_id,
+                document=file_path,
+                caption=safe_caption,
+                parse_mode=ParseMode.DISABLED,
+                **progress_kwargs,
+            )
         try:
-            return await app.send_photo(chat_id, photo=file_path, caption=safe_caption, parse_mode=ParseMode.DISABLED)
+            return await app.send_photo(
+                chat_id,
+                photo=file_path,
+                caption=safe_caption,
+                parse_mode=ParseMode.DISABLED,
+                **progress_kwargs,
+            )
         except Exception as e:
             if any(marker in str(e) for marker in _PHOTO_FALLBACK_MARKERS):
-                return await app.send_document(chat_id, document=file_path, caption=safe_caption, parse_mode=ParseMode.DISABLED)
+                return await app.send_document(
+                    chat_id,
+                    document=file_path,
+                    caption=safe_caption,
+                    parse_mode=ParseMode.DISABLED,
+                    **progress_kwargs,
+                )
             raise
-    return await app.send_document(chat_id, document=file_path, caption=safe_caption, parse_mode=ParseMode.DISABLED)
+    return await app.send_document(
+        chat_id,
+        document=file_path,
+        caption=safe_caption,
+        parse_mode=ParseMode.DISABLED,
+        **progress_kwargs,
+    )
 
 
 def _truncate_utf8(text: str, max_bytes: int) -> str:
@@ -281,10 +337,10 @@ async def scan_and_upload(
                 except Exception:
                     pass
                 try:
-                    sent = await _send_media(app, message.chat.id, f_type, file_path, file)
+                    sent = await _send_media(app, message.chat.id, f_type, file_path, file, status_msg=status_msg)
                 except FloodWait as e:
                     await asyncio.sleep(e.value)
-                    sent = await _send_media(app, message.chat.id, f_type, file_path, file)
+                    sent = await _send_media(app, message.chat.id, f_type, file_path, file, status_msg=status_msg)
 
                 if sent and sent.id:
                     sent_message_ids.append(sent.id)

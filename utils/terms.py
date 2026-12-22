@@ -4,12 +4,18 @@ from keyboards.menus import terms_accept_keyboard
 
 
 def get_terms_text() -> str:
+    owner_part = f"the bot owner ({config.OWNER_USERNAME})" if config.OWNER_USERNAME else "the bot owner"
+    parties = (
+        f"{owner_part}, administrators, and {config.CHANNEL_USERNAME}"
+        if config.CHANNEL_USERNAME
+        else f"{owner_part} and administrators"
+    )
     return (
         "📜 **Terms of Use & Disclaimer**\n\n"
         "By using this bot, you acknowledge and agree to the following terms:\n\n"
         "1️⃣ **User Responsibility:** You are **100% solely responsible** for any ZIP files, split archives, "
         "media, or documents you send, extract, or process through this bot.\n"
-        f"2️⃣ **No Liability:** The bot owner ({config.OWNER_USERNAME}), administrators, and {config.CHANNEL_USERNAME} "
+        f"2️⃣ **No Liability:** {parties[:1].upper() + parties[1:]} "
         "do not inspect, endorse, claim ownership of, or accept any legal or financial responsibility for user-uploaded "
         "or extracted content. Any inappropriate, illegal, or unauthorized uploads are strictly the uploader's own fault and liability.\n"
         "3️⃣ **Prohibited Content:** You must not upload or extract illegal, harmful, abusive, non-consensual, "
