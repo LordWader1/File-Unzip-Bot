@@ -1,17 +1,49 @@
 import os
+from pathlib import Path
 from dotenv import load_dotenv
 
-load_dotenv()
+load_dotenv(Path(__file__).resolve().parent / ".env", encoding="utf-8-sig")
+
+_CONFIG_ERRORS: list[str] = []
+_TRUE_VALUES = ("1", "true", "yes", "on")
+_FALSE_VALUES = ("0", "false", "no", "off")
+_INVALID_DB_NAME_CHARS = (" ", ".", "$", "/", "\\", "\x00", '"')
 
 
 def _get_bool(key: str, default: bool = False) -> bool:
     val = os.environ.get(key)
-    if val is None or val == "":
+    if val is None or val.strip() == "":
         return default
-    return val.strip().lower() in ("1", "true", "yes", "on")
+    normalized = val.strip().lower()
+    if normalized in _TRUE_VALUES:
+        return True
+    if normalized in _FALSE_VALUES:
+        return False
+    _CONFIG_ERRORS.append(
+        f"{key} must be a boolean (true/false, 1/0, yes/no, on/off; got {val!r})."
+    )
+    return default
 
 
-_CONFIG_ERRORS: list[str] = []
+def _parse_admin_ids(raw: str) -> list[int]:
+    admin_ids: list[int] = []
+    for part in raw.split(","):
+        token = part.strip()
+        if not token:
+            continue
+        if token.isascii() and token.isdigit():
+            uid = int(token)
+            if uid <= 0:
+                _CONFIG_ERRORS.append(
+                    f"ADMIN_IDS entries must be positive integers (got {token!r})."
+                )
+            elif uid not in admin_ids:
+                admin_ids.append(uid)
+        else:
+            _CONFIG_ERRORS.append(
+                f"ADMIN_IDS must be comma-separated positive integers (got {token!r})."
+            )
+    return admin_ids
 
 
 def _get_int(key: str, default: int) -> int:
@@ -40,7 +72,7 @@ API_ID = _get_int("API_ID", 0)
 API_HASH = os.environ.get("API_HASH", "").strip()
 BOT_TOKEN = os.environ.get("BOT_TOKEN", "").strip()
 MONGO_URI = os.environ.get("MONGO_URI", "").strip()
-DATABASE_NAME = os.environ.get("DATABASE_NAME", "zipextractor")
+DATABASE_NAME = (os.environ.get("DATABASE_NAME") or "").strip() or "zipextractor"
 
 # Owner & Official Channel Details
 OWNER_USERNAME = _normalize_username(os.environ.get("OWNER_USERNAME", "@Im_MrDoom"))
@@ -49,18 +81,14 @@ OWNER_URL = f"https://t.me/{OWNER_USERNAME.lstrip('@')}" if OWNER_USERNAME else 
 CHANNEL_URL = f"https://t.me/{CHANNEL_USERNAME.lstrip('@')}" if CHANNEL_USERNAME else ""
 
 # Comma-separated admin IDs
-ADMIN_IDS = [
-    int(x.strip())
-    for x in os.environ.get("ADMIN_IDS", "").split(",")
-    if x.strip().isascii() and x.strip().isdigit()
-]
+ADMIN_IDS = _parse_admin_ids(os.environ.get("ADMIN_IDS", ""))
 
 MAX_FILE_SIZE_MB = _get_int("MAX_FILE_SIZE_MB", 2000)  # Per-file / single ZIP max (0 = Unlimited up to Telegram max)
 FREE_DAILY_LIMIT = _get_int("FREE_DAILY_LIMIT", -1)  # -1 = Unlimited
 FREE_COOLDOWN_SECONDS = _get_int("FREE_COOLDOWN_SECONDS", 0)
 PREMIUM_DAILY_LIMIT = _get_int("PREMIUM_DAILY_LIMIT", 0)  # <= 0 = Unlimited
 PREMIUM_DEFAULT_DAYS = _get_int("PREMIUM_DEFAULT_DAYS", 30)
-TIMEZONE = os.environ.get("TIMEZONE", "Asia/Kolkata")
+TIMEZONE = (os.environ.get("TIMEZONE") or "").strip() or "Asia/Kolkata"
 
 # Split Archive & Auto-Split Defaults (can be managed dynamically via Admin Panel)
 SPLIT_ENABLED = _get_bool("SPLIT_ENABLED", True)
@@ -81,7 +109,11 @@ FORCE_SUB_CHANNEL = (_raw_fsub_channel.strip() if _raw_fsub_channel is not None 
 _raw_fsub_link = os.environ.get("FORCE_SUB_INVITE_LINK")
 if _raw_fsub_link is not None:
     FORCE_SUB_INVITE_LINK = _raw_fsub_link.strip() or None
-elif FORCE_SUB_CHANNEL == CHANNEL_USERNAME:
+elif (
+    CHANNEL_USERNAME
+    and FORCE_SUB_CHANNEL
+    and FORCE_SUB_CHANNEL.lstrip("@").lower() == CHANNEL_USERNAME.lstrip("@").lower()
+):
     FORCE_SUB_INVITE_LINK = CHANNEL_URL
 else:
     FORCE_SUB_INVITE_LINK = None
@@ -112,12 +144,24 @@ def get_config_errors() -> list[str]:
         errors.append("API_ID is missing or invalid (must be a positive integer).")
     if not API_HASH:
         errors.append("API_HASH is missing.")
+    elif any(ch.isspace() for ch in API_HASH):
+        errors.append("API_HASH must not contain whitespace.")
     if not BOT_TOKEN:
         errors.append("BOT_TOKEN is missing.")
+    else:
+        token_id, token_sep, token_secret = BOT_TOKEN.partition(":")
+        if any(ch.isspace() for ch in BOT_TOKEN) or not token_sep or not token_id or not token_secret:
+            errors.append("BOT_TOKEN appears invalid (expected '<id>:<secret>' with no whitespace).")
     if not MONGO_URI:
         errors.append("MONGO_URI is missing.")
     elif not MONGO_URI.startswith(("mongodb://", "mongodb+srv://")):
         errors.append("MONGO_URI must start with 'mongodb://' or 'mongodb+srv://'.")
+    elif any(ch.isspace() for ch in MONGO_URI):
+        errors.append("MONGO_URI must not contain whitespace.")
+    if any(ch in DATABASE_NAME for ch in _INVALID_DB_NAME_CHARS):
+        errors.append(
+            f"DATABASE_NAME contains invalid characters for MongoDB: {DATABASE_NAME!r}."
+        )
     try:
         import pytz
         pytz.timezone(TIMEZONE)
