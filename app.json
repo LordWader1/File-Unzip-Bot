@@ -1,7 +1,7 @@
 {
   "name": "ZIP Extractor Bot",
   "description": "A Telegram bot that downloads ZIP and split archives (up to 2GB), extracts them inside a sandbox, and uploads detected media files automatically.",
-  "repository": "https://github.com/LordWader1/UNZIP-V1",
+  "repository": "https://github.com/LordWader1/File-Unzip-Bot",
   "keywords": [
     "telegram",
     "pyrogram",
